@@ -1,15 +1,23 @@
-var path = require('path')
-var webpack = require('webpack')
+const path = require('path')
+const { VueLoaderPlugin } = require('vue-loader')
+
+const isProduction = process.env.NODE_ENV === 'production'
 
 module.exports = {
-  entry: './src/index.js',
+  mode: isProduction ? 'production' : 'development',
+  // 生产构建输出组件库；开发环境编译 demo 页面，便于本地预览
+  entry: isProduction ? './src/index.js' : './demo/index.js',
   output: {
     path: path.resolve(__dirname, './dist'),
     publicPath: '/dist/',
-    filename: 'pai-portal-component.js',
-    library: 'pai-portal-component', // 指定的就是你使用require时的模块名
-    libraryTarget: 'umd', // libraryTarget会生成不同umd的代码,可以只是commonjs标准的，也可以是指amd标准的，也可以只是通过script标签引入的
-    umdNamedDefine: true
+    filename: isProduction ? 'pai-portal-component.js' : 'demo.js',
+    // 输出 UMD 包：name / type / umdNamedDefine 都收在 library 对象里（webpack 5 写法）
+    library: {
+      name: 'pai-portal-component',
+      type: 'umd',
+      umdNamedDefine: true
+    },
+    globalObject: 'this'
   },
   module: {
     rules: [
@@ -17,46 +25,34 @@ module.exports = {
         test: /\.css$/,
         use: [
           'vue-style-loader',
-          'css-loader'
-        ],
+          { loader: 'css-loader', options: { esModule: false } }
+        ]
       },
       {
         test: /\.scss$/,
         use: [
           'vue-style-loader',
-          'css-loader',
-          'sass-loader'
-        ],
+          { loader: 'css-loader', options: { esModule: false } },
+          { loader: 'sass-loader', options: { implementation: require('sass') } }
+        ]
       },
       {
         test: /\.sass$/,
         use: [
           'vue-style-loader',
-          'css-loader',
-          'sass-loader?indentedSyntax'
-        ],
+          { loader: 'css-loader', options: { esModule: false } },
+          {
+            loader: 'sass-loader',
+            options: {
+              implementation: require('sass'),
+              sassOptions: { indentedSyntax: true }
+            }
+          }
+        ]
       },
       {
         test: /\.vue$/,
-        loader: 'vue-loader',
-        options: {
-          loaders: {
-            // Since sass-loader (weirdly) has SCSS as its default parse mode, we map
-            // the "scss" and "sass" values for the lang attribute to the right configs here.
-            // other preprocessors should work out of the box, no loader config like this necessary.
-            'scss': [
-              'vue-style-loader',
-              'css-loader',
-              'sass-loader'
-            ],
-            'sass': [
-              'vue-style-loader',
-              'css-loader',
-              'sass-loader?indentedSyntax'
-            ]
-          }
-          // other vue-loader options go here
-        }
+        loader: 'vue-loader'
       },
       {
         test: /\.js$/,
@@ -69,43 +65,39 @@ module.exports = {
         options: {
           name: '[name].[ext]?[hash]'
         }
+      },
+      {
+        // element-ui 主题字体
+        test: /\.(woff2?|eot|ttf|otf)$/,
+        type: 'asset/resource'
       }
     ]
   },
+  plugins: [
+    new VueLoaderPlugin()
+  ],
   resolve: {
     alias: {
+      // 源码内使用 @/xxx 引用 src 下的模块
+      '@': path.resolve(__dirname, 'src'),
       'vue$': 'vue/dist/vue.esm.js'
     },
-    extensions: ['*', '.js', '.vue', '.json']
+    extensions: ['.js', '.vue', '.json']
   },
   devServer: {
+    static: {
+      directory: path.resolve(__dirname, 'public')
+    },
     historyApiFallback: true,
-    noInfo: true,
-    overlay: true
+    hot: true,
+    open: true,
+    client: {
+      // 只把真正的错误盖在页面上，warning 仅输出到控制台
+      overlay: { errors: true, warnings: false }
+    }
   },
   performance: {
     hints: false
   },
-  devtool: '#eval-source-map'
-}
-
-if (process.env.NODE_ENV === 'production') {
-  module.exports.devtool = '#source-map'
-  // http://vue-loader.vuejs.org/en/workflow/production.html
-  module.exports.plugins = (module.exports.plugins || []).concat([
-    new webpack.DefinePlugin({
-      'process.env': {
-        NODE_ENV: '"production"'
-      }
-    }),
-    new webpack.optimize.UglifyJsPlugin({
-      sourceMap: true,
-      compress: {
-        warnings: false
-      }
-    }),
-    new webpack.LoaderOptionsPlugin({
-      minimize: true
-    })
-  ])
+  devtool: isProduction ? 'source-map' : 'eval-source-map'
 }

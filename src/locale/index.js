@@ -5,7 +5,6 @@ import Format from './format';
 
 const format = Format(Vue);
 let lang = defaultLang;
-console.log(defaultLang)
 let merged = false;
 let i18nHandler = function() {
   const vuei18n = Object.getPrototypeOf(this || Vue).$t;

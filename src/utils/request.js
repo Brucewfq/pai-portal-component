@@ -6,7 +6,7 @@ import router from '@/router'
 
 // create an axios instance
 const service = axios.create({
-  baseURL: process.env.BASE_API, // api的base_url
+  baseURL: (typeof process !== 'undefined' && process.env && process.env.BASE_API) || undefined, // api的base_url
   'Accept-Language': 'zh_CN',
   'Content-Type': 'application/json',
   timeout: 9000000 // request timeout

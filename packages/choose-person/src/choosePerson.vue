@@ -178,7 +178,7 @@
   import Locale from '../../../src/mixins/locale';
   export default {
     name: 'ChoosePersonComponent',
-    mixin: [Locale],
+    mixins: [Locale],
     props: {
       childDataUrl: {
         type: Object,
